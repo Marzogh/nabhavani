@@ -1,0 +1,18 @@
+analyzer:
+  exclude:
+    # The original project snapshot is preserved locally under this path.
+    - development/**
+    - .development/**
+    - payload/**
+    - verification/**
+    - build/**
+    - android/**
+    - windows/**
+    - macos/**
+    - linux/**
+include: package:flutter_lints/flutter.yaml
+linter:
+  rules:
+    public_member_api_docs: true
+    comment_references: true
+    slash_for_doc_comments: true

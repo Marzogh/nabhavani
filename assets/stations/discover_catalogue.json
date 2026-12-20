@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "stations": [
+    {
+      "id": "abc-brisbane",
+      "name": "ABC Radio Brisbane",
+      "description": "612 AM | Brisbane, Australia",
+      "streams": [
+        {
+          "label": "Primary PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/localbrisbane.pls"
+        },
+        {
+          "label": "Alternative HLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/hls/localbrisbane.m3u8"
+        },
+        {
+          "label": "Original HLS candidate",
+          "url": "https://mediaserviceslive.akamaized.net/hls/live/2038304/localbrisbane/masterhq.m3u8"
+        }
+      ],
+      "country": "Australia",
+      "language": "English",
+      "frequency": "612 kHz AM"
+    },
+    {
+      "id": "abc-rn-queensland",
+      "name": "ABC Radio National - Queensland",
+      "description": "Queensland feed | Australia | English",
+      "streams": [
+        {
+          "label": "Queensland PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/rnqld.pls"
+        }
+      ],
+      "country": "Australia",
+      "language": "English",
+      "frequency": "792 kHz AM"
+    },
+    {
+      "id": "akashvani-vividh-bharati",
+      "name": "Vividh Bharati",
+      "description": "Akashvani | India | Hindi",
+      "streams": [
+        {
+          "label": "HLS",
+          "url": "https://air.pc.cdn.bitgravity.com/air/live/pbaudio001/playlist.m3u8"
+        },
+        {
+          "label": "Waves HLS candidate",
+          "url": "https://radio.wavespb.com/live/146ed6ec6dea5a24/146ed6ec6dea5a24.m3u8"
+        }
+      ],
+      "country": "India",
+      "language": "Hindi",
+      "frequency": "1188 kHz AM"
+    },
+    {
+      "id": "4bh-brisbane",
+      "name": "4BH Classic Hits",
+      "description": "1116 AM | Brisbane, Australia",
+      "streams": [
+        {
+          "label": "Primary HLS",
+          "url": "https://sa46.scastream.com.au/live/4bh_128.stream/playlist.m3u8"
+        }
+      ],
+      "country": "Australia",
+      "language": "English",
+      "frequency": "1116 kHz AM"
+    },
+    {
+      "id": "akashvani-tirupati",
+      "name": "Akashvani Tirupati",
+      "description": "103.2 / 107.5 MHz FM | Tirupati, Andhra Pradesh, India | Telugu",
+      "streams": [
+        {
+          "label": "Waves HLS candidate",
+          "url": "https://radio.wavespb.com/live/1119aa26b4e9f653/1119aa26b4e9f653.m3u8"
+        }
+      ],
+      "country": "India",
+      "language": "Telugu",
+      "frequency": "103.2 / 107.5 MHz FM"
+    },
+    {
+      "id": "akashvani-vijayawada",
+      "name": "Akashvani Vijayawada",
+      "description": "837 kHz MW | Vijayawada, Andhra Pradesh, India | Telugu",
+      "streams": [
+        {
+          "label": "Waves HLS candidate",
+          "url": "https://radio.wavespb.com/live/2d38e3dcb8d4e0a4/2d38e3dcb8d4e0a4.m3u8"
+        }
+      ],
+      "country": "India",
+      "language": "Telugu",
+      "frequency": "837 kHz MW"
+    },
+    {
+      "id": "akashvani-kozhikode",
+      "name": "Akashvani Kozhikode (Calicut)",
+      "description": "684 kHz MW | Kozhikode, Kerala, India | Malayalam",
+      "streams": [
+        {
+          "label": "Waves HLS candidate",
+          "url": "https://radio.wavespb.com/live/8321393de70015fc/8321393de70015fc.m3u8"
+        }
+      ],
+      "country": "India",
+      "language": "Malayalam",
+      "frequency": "684 kHz MW"
+    },
+    {
+      "id": "abc-rn-new-south-wales",
+      "name": "ABC Radio National - New South Wales",
+      "description": "New South Wales feed | Australia | English",
+      "country": "Australia",
+      "language": "English",
+      "streams": [
+        {
+          "label": "New South Wales PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/rnnsw.pls"
+        }
+      ],
+      "frequency": "576 kHz AM"
+    },
+    {
+      "id": "abc-rn-victoria",
+      "name": "ABC Radio National - Victoria",
+      "description": "Victoria feed | Australia | English",
+      "country": "Australia",
+      "language": "English",
+      "streams": [
+        {
+          "label": "Victoria PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/rnvic.pls"
+        }
+      ],
+      "frequency": "621 kHz AM"
+    },
+    {
+      "id": "abc-rn-south-australia",
+      "name": "ABC Radio National - South Australia",
+      "description": "South Australia feed | Australia | English",
+      "country": "Australia",
+      "language": "English",
+      "streams": [
+        {
+          "label": "South Australia PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/rnsa.pls"
+        }
+      ],
+      "frequency": "729 kHz AM"
+    },
+    {
+      "id": "abc-rn-western-australia",
+      "name": "ABC Radio National - Western Australia",
+      "description": "Western Australia feed | Australia | English",
+      "country": "Australia",
+      "language": "English",
+      "streams": [
+        {
+          "label": "Western Australia PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/rnwa.pls"
+        }
+      ],
+      "frequency": "103.3 MHz FM"
+    },
+    {
+      "id": "abc-rn-tasmania",
+      "name": "ABC Radio National - Tasmania",
+      "description": "Tasmania feed | Australia | English",
+      "country": "Australia",
+      "language": "English",
+      "streams": [
+        {
+          "label": "Tasmania PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/rntas.pls"
+        }
+      ],
+      "frequency": "585 kHz AM"
+    },
+    {
+      "id": "abc-rn-northern-territory",
+      "name": "ABC Radio National - Northern Territory",
+      "description": "Northern Territory feed | Australia | English",
+      "country": "Australia",
+      "language": "English",
+      "streams": [
+        {
+          "label": "Northern Territory PLS",
+          "url": "https://streaming.abc-cdn.net.au/audio/ice/rnnt.pls"
+        }
+      ],
+      "frequency": "657 kHz AM"
+    }
+  ]
+}
