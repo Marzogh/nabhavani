@@ -28,4 +28,4 @@ flutter test
 python -m unittest discover -s tools -v
 ```
 
-See [playback setup](docs/playback.md), [station sources](docs/station-sources.md) and the [manual playback checks](docs/acceptance-test.md).
+See [playback setup](docs/playback.md), [station sources](docs/station-sources.md), the [manual playback checks](docs/acceptance-test.md) and [desktop builds and notarization](docs/desktop-builds.md).

@@ -1,0 +1,114 @@
+name: Desktop builds
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      notarize_macos:
+        description: Sign and notarize the Mac build with Apple
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test on ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            runner: windows-2025
+            target: windows
+          - platform: macos-universal
+            runner: macos-26
+            target: macos
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+      - name: Check Mac toolchain
+        if: runner.os == 'macOS'
+        run: |
+          xcodebuild -version
+          pod --version
+      - name: Check source and run tests
+        shell: bash
+        run: |
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+          flutter test --no-pub
+          python -m unittest discover -s tools -v
+      - name: Build desktop release
+        run: flutter build ${{ matrix.target }} --release --no-pub
+      - name: Package Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bundle = 'build/windows/x64/runner/Release'
+          foreach ($file in @('nabhavani.exe', 'flutter_windows.dll', 'libmpv-2.dll', 'data/flutter_assets/assets/stations/discover_catalogue.json')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $bundle $file) -PathType Leaf)) {
+              throw "Windows build is missing $file"
+            }
+          }
+          Compress-Archive -Path "$bundle/*" -DestinationPath "$env:RUNNER_TEMP/nabhavani-windows-x64.zip"
+      - name: Package Mac build
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app=build/macos/Build/Products/Release/nabhavani.app
+          test -f "$app/Contents/Frameworks/Mpv.framework/Mpv"
+          lipo "$app/Contents/MacOS/nabhavani" -verify_arch arm64 x86_64
+          lipo "$app/Contents/Frameworks/Mpv.framework/Mpv" -verify_arch arm64 x86_64
+          # ditto preserves the framework symlinks and executable modes.
+          ditto -c -k --norsrc --keepParent "$app" "$RUNNER_TEMP/nabhavani-macos-universal.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nabhavani-${{ matrix.platform }}
+          path: ${{ runner.temp }}/nabhavani-${{ matrix.platform }}.zip
+          if-no-files-found: error
+
+  notarize:
+    name: Sign and notarize Mac build
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.notarize_macos && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: macos-signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nabhavani-macos-universal
+          path: ${{ runner.temp }}/macos-build
+      - name: Sign, notarize and staple
+        shell: bash
+        env:
+          APPLE_SIGNING_CERTIFICATE: ${{ secrets.APPLE_SIGNING_CERTIFICATE }}
+          APPLE_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_SIGNING_CERTIFICATE_PASSWORD }}
+          APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+          APPLE_DEVELOPER_ID: ${{ vars.APPLE_DEVELOPER_ID }}
+          APPLE_NOTARY_KEY_ID: ${{ vars.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ vars.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          bash tools/notarize_macos.sh \
+            "$RUNNER_TEMP/macos-build/nabhavani-macos-universal.zip" \
+            "$RUNNER_TEMP/nabhavani-macos-notarized.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nabhavani-macos-notarized
+          path: ${{ runner.temp }}/nabhavani-macos-notarized.zip
+          if-no-files-found: error
