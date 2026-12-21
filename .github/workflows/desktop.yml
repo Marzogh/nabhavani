@@ -47,7 +47,7 @@ jobs:
           python -m unittest discover -s tools -v
       - name: Build desktop release
         run: flutter build ${{ matrix.target }} --release --no-pub
-      - name: Check packaged Windows audio and meter
+      - name: Check packaged Windows AAC and MP3 playback
         if: runner.os == 'Windows'
         timeout-minutes: 2
         run: python tools/check_windows_audio.py build/windows/x64/runner/Release/libmpv-2.dll

@@ -1,27 +1,12 @@
-"""Check the packaged Windows libmpv with a local tone and the receiver's meter."""
+"""Check that the packaged Windows libmpv decodes AAC and MP3 audio."""
 
-from array import array
 import ctypes
-import math
 from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 import time
-import wave
 
 
-def write_tone(path):
-    sample_rate = 16_000
-    # A 1 kHz sine wave at one-quarter full scale measures about -15 dBFS.
-    period = array('h', (round(8192 * math.sin(index * math.pi / 8)) for index in range(16)))
-    with wave.open(str(path), 'wb') as tone:
-        tone.setnchannels(1)
-        tone.setsampwidth(2)
-        tone.setframerate(sample_rate)
-        tone.writeframes((period * (sample_rate // len(period) * 8)).tobytes())
-
-
-def verify_audio(dll, tone_path):
+def verify_audio(dll, tone_path, codec):
     mpv = ctypes.CDLL(str(dll.resolve()))
     pointer = ctypes.c_void_p
     text = ctypes.c_char_p
@@ -66,27 +51,27 @@ def verify_audio(dll, tone_path):
         checked(mpv.mpv_initialize(player), 'Initialize libmpv')
         print(f'Checking {read_property("mpv-version")} with FFmpeg {read_property("ffmpeg-version")}', flush=True)
 
-        meter_key = 'lavfi.astats.Overall.RMS_level'
-        command('af', 'add',
-                '@nabhavani_meter:astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level')
         command('loadfile', str(tone_path))
         deadline = time.monotonic() + 12
-        position = rms = None
+        position = decoder = rate = None
         while time.monotonic() < deadline:
             position = read_property('time-pos')
-            rms = read_property(f'af-metadata/nabhavani_meter/by-key/{meter_key}')
-            if position is not None and rms is not None:
-                if float(position) >= 1 and -17 < float(rms) < -13:
-                    print(f'Audio reached {float(position):.2f}s with RMS {float(rms):.2f} dBFS.', flush=True)
+            decoder = read_property('audio-codec-name')
+            rate = read_property('audio-params/samplerate')
+            if position is not None and decoder and rate == '44100':
+                if float(position) >= 1 and decoder.startswith(codec):
+                    print(f'{codec.upper()} playback reached {float(position):.2f}s at {rate} Hz.', flush=True)
                     return
             time.sleep(0.1)
-        raise RuntimeError(f'Expected progressing audio near -15 dBFS. Last position={position}, RMS={rms}')
+        raise RuntimeError(
+            f'Expected {codec} playback at 44100 Hz. Last position={position}, '
+            f'decoder={decoder}, sample rate={rate}'
+        )
     finally:
         mpv.mpv_terminate_destroy(player)
 
 
 if __name__ == '__main__':
-    with TemporaryDirectory() as directory:
-        tone_path = Path(directory) / 'tone.wav'
-        write_tone(tone_path)
-        verify_audio(Path(sys.argv[1]), tone_path)
+    fixtures = Path(__file__).resolve().parents[1] / 'test/fixtures/windows_audio'
+    for codec in ('aac', 'mp3'):
+        verify_audio(Path(sys.argv[1]), fixtures / f'tone.{codec}', codec)
