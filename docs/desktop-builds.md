@@ -1,58 +1,38 @@
-# Desktop release candidates
+# Building Nabhavani
 
-The [Desktop builds workflow](../.github/workflows/desktop.yml) builds Windows
-x64 and a universal macOS app from the same commit. It uses Flutter 3.50.3,
-runs the source checks on both systems and uploads ZIP files to the workflow
-run. The Windows ZIP contains the executable, its DLLs and the data folder.
-Keep them together when extracting it.
+## Windows
 
-Run **Actions → Desktop builds → Run workflow** for a candidate. The standard
-run produces test artifacts. For a Mac download that passes Gatekeeper, run
-from the default branch with **Sign and notarize the Mac build with Apple**
-selected. Use the notarized artifact for distribution. A GitHub prerelease can
-point to the tested commit and carry the tested ZIPs. The workflow itself
-only uploads workflow artifacts.
+Use 64-bit Windows, Flutter 3.50.3, Python 3 and Visual Studio with the **Desktop development with C++** workload. Run `run-nabhavani.cmd` to check prerequisites, test, build and launch the app. To build without launching, run these commands from the project directory.
 
-## Apple signing and notarization
+```powershell
+flutter pub get --enforce-lockfile
+flutter build windows --release --no-pub
+```
 
-Use an Apple Developer Program team with a **Developer ID Application**
-certificate and its private key. Export both from Keychain Access as a
-password-protected `.p12`. In App Store Connect, create a **Team API key**
-for `notarytool`, then record its Key ID and Issuer ID and download its
-`.p8` file. An individual API key cannot be used with `notarytool`.
+The executable and its supporting files are in `build/windows/x64/runner/Release`. Keep that folder together when you package it.
 
-Configure the GitHub repository environment named `macos-signing`. Keep
-signing credentials in that environment and restrict it to the default
-branch. Where supported, require a reviewer for the environment.
+## Mac
 
-| Environment secret | Value |
-| --- | --- |
-| `APPLE_SIGNING_CERTIFICATE` | Base64 of the exported `.p12` |
-| `APPLE_SIGNING_CERTIFICATE_PASSWORD` | The `.p12` export password |
-| `APPLE_NOTARY_KEY` | Base64 of the App Store Connect `.p8` |
+Use Flutter 3.50.3, Xcode and CocoaPods. The first native build downloads and verifies the pinned [macOS audio libraries](../third_party/media_kit_libs_macos_video/README.md).
 
-| Environment variable | Value |
-| --- | --- |
-| `APPLE_DEVELOPER_ID` | Full certificate name, including `Developer ID Application:` and the team identifier in parentheses |
-| `APPLE_NOTARY_KEY_ID` | App Store Connect Key ID |
-| `APPLE_NOTARY_ISSUER_ID` | App Store Connect Issuer ID |
+```sh
+flutter pub get --enforce-lockfile
+flutter build macos --release --no-pub
+```
 
-The signing job takes the Mac ZIP built in that same run. It imports the
-certificate into a temporary keychain, signs the frameworks and app with the
-hardened runtime, and submits a ZIP to Apple using Xcode's `notarytool`. After
-Apple accepts the submission, the job attaches and validates the ticket
-before packaging the final ZIP. The build and pull-request checks run without
-Apple credentials.
+The app is at `build/macos/Build/Products/Release/nabhavani.app`. Run `flutter run -d macos` for development.
 
-- [Install a signing certificate on a GitHub runner](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications)
-- [Create App Store Connect API keys](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api)
-- [Apple's custom notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
+## Check the source
 
-## Candidate checks
+```sh
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --no-pub
+flutter test --no-pub
+python -m unittest discover -s tools -v
+```
 
-Exercise the downloaded app on each platform before promoting a candidate.
-On macOS, check that Gatekeeper accepts the notarized copy. On Windows,
-launch from the extracted folder. Check live audio, the Heritage meter and
-Discover in the [manual playback checks](acceptance-test.md). Review the
-[macOS audio library's distribution information](../third_party/media_kit_libs_macos_video/README.md)
-when preparing public downloads.
+## Build a release candidate on GitHub
+
+Open **Actions → Desktop builds → Run workflow**. The [workflow](../.github/workflows/desktop.yml) runs the checks and builds Windows x64 and a universal macOS app from the same commit. Download the ZIPs from the completed run. No Apple credentials are required.
+
+Try the downloaded builds before uploading them to a GitHub prerelease for the tested commit. Check station playback, the Heritage meter and Discover. See the [manual playback checks](acceptance-test.md) and the [audio library distribution information](../third_party/media_kit_libs_macos_video/README.md) when preparing public downloads.

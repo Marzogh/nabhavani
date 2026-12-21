@@ -1,31 +1,20 @@
 # Nabhavani
 
-Nabhavani is an internet radio receiver with a personal station library and a separate Discover catalogue. The bundled catalogues are in `assets/stations/`.
+Nabhavani is a free internet radio player for Windows and Mac. Keep your favourite stations in a personal library, browse for more in Discover, or switch to the compact receiver to keep the controls close while you listen.
 
-## Run on Windows
+## Download and open
 
-Use the Flutter and Dart versions specified in `pubspec.yaml`, with Python 3 and the Windows desktop build tools. Run `run-nabhavani.cmd` from this folder to check prerequisites, resolve dependencies, run analysis and tests, build, and launch the player.
+Open **Releases** on this repository and choose the latest release candidate for your computer.
 
-## Run on macOS
+- **Windows (64-bit).** Extract the ZIP, then open `nabhavani.exe` from the extracted folder. Keep the other files beside it.
+- **Mac (Apple silicon and Intel).** Unzip the download and move Nabhavani to **Applications**. Apple has not notarized this build, so macOS may block it on first launch. If you downloaded it from this repository and trust the copy, try opening it once, then go to **System Settings → Privacy & Security → Open Anyway** if that option appears. [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445)
 
-Set up Flutter, Xcode and CocoaPods. From this folder, run `flutter run -d macos`. To create an app bundle, run `flutter build macos` and open `build/macos/Build/Products/Release/nabhavani.app`.
+## Find stations
 
-The first native build downloads and verifies the pinned [macOS audio libraries](third_party/media_kit_libs_macos_video/README.md). HLS playback, stream recovery and the Heritage audio meter are enabled in the normal build.
+Open **Discover** to browse or search the [Nabhakosha catalogue](https://github.com/Marzogh/nabhakosha). Choose **Check for updates** to get the latest stations. The last downloaded list stays available offline, though listening to a live station needs an internet connection.
 
-## Discover stations
+Add the stations you want to keep to your library. Discover updates leave your library, favourites and current playback alone.
 
-Discover checks the published Nabhakosha catalogue in the background at startup when a check is due. Use **Check for updates** in Discover to check immediately. The last verified catalogue is available offline, and adding a station to your personal library is a separate action.
+## Build from source
 
-## Source checks
-
-To run the source checks with an existing Flutter SDK:
-
-```sh
-flutter pub get
-dart format --output=none --set-exit-if-changed lib test
-flutter analyze
-flutter test
-python -m unittest discover -s tools -v
-```
-
-See [playback setup](docs/playback.md), [station sources](docs/station-sources.md), the [manual playback checks](docs/acceptance-test.md) and [desktop builds and notarization](docs/desktop-builds.md).
+See the [desktop build guide](docs/desktop-builds.md) for Windows and Mac setup, local build commands and GitHub Actions.
