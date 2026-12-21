@@ -18,3 +18,7 @@ Add the stations you want to keep to your library. Discover updates leave your l
 ## Build from source
 
 See the [desktop build guide](docs/desktop-builds.md) for Windows and Mac setup, local build commands and GitHub Actions.
+
+## Licence
+
+Nabhavani is released under the [GNU General Public License, version 3](LICENSE). Bundled libraries retain their own licences. The release page links to the source and build recipes for each download.
