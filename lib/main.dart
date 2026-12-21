@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'discover/discover_catalogue.dart';
+import 'discover/nabhakosha_catalogue.dart';
 import 'models/station_library.dart';
 import 'windowing/compact_window.dart';
 import 'models/library_profile.dart';
@@ -42,7 +44,7 @@ Future<void> main() async {
     final catalogueSource = await rootBundle.loadString(
       'assets/stations/discover_catalogue.json',
     );
-    var catalogue = StationLibrary.decode(catalogueSource);
+    var catalogue = DiscoverCatalogue.decodeCache(catalogueSource);
     var profile = LibraryProfile(stations: stations);
     ProfileStore? store;
     String? storageWarning;
@@ -72,17 +74,21 @@ Future<void> main() async {
         if (cached == null) {
           await store.writeCatalogue(catalogueSource);
         } else {
-          final previous = StationLibrary.decode(cached);
-          catalogue = previous
-              .map(StationLibrary.updateRadioNationalLabel)
-              .map(StationLibrary.updateVividhFrequency)
-              .map(StationLibrary.updateBroadcastFrequencies)
-              .toList();
-          // The existing cache may contain the old labels. Preserve any other
-          // entries rather than replacing the whole catalogue with the seed.
-          if (StationLibrary.encode(previous) !=
-              StationLibrary.encode(catalogue)) {
-            await store.writeCatalogue(StationLibrary.encode(catalogue));
+          catalogue = DiscoverCatalogue.decodeCache(cached);
+          if (catalogue.version == null) {
+            // Only migrate older local entries. Published records belong to
+            // Nabhakosha and must retain their published fields.
+            final previous = catalogue.stations;
+            final migrated = previous
+                .map(StationLibrary.updateRadioNationalLabel)
+                .map(StationLibrary.updateVividhFrequency)
+                .map(StationLibrary.updateBroadcastFrequencies)
+                .toList();
+            if (StationLibrary.encode(previous) !=
+                StationLibrary.encode(migrated)) {
+              catalogue = DiscoverCatalogue(stations: migrated);
+              await store.writeCatalogue(catalogue.encodeCache());
+            }
           }
         }
       } catch (_) {
@@ -90,6 +96,7 @@ Future<void> main() async {
             'Discover cache could not be loaded. The bundled catalogue is available; the existing cache has been preserved.';
       }
     }
+    final catalogueStore = store;
     final compactWindow = await openCompactWindow();
     final tuningSound = TuningSound();
     unawaited(tuningSound.prepare());
@@ -106,6 +113,9 @@ Future<void> main() async {
         engine: engine,
         profile: profile,
         catalogue: catalogue,
+        refreshCatalogue: catalogueStore == null
+            ? null
+            : (current) => refreshNabhakoshaCatalogue(current, catalogueStore),
         store: store,
         storageWarning: storageWarning,
       ),

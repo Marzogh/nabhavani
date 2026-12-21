@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nabhavani/discover/discover_catalogue.dart';
 import 'package:nabhavani/screens/radio_app.dart';
 import 'package:nabhavani/models/library_profile.dart';
 import 'package:nabhavani/storage/profile_store.dart';
@@ -180,7 +183,7 @@ void main() {
       await tester.pumpWidget(
         RadioApp(
           stations: [first],
-          catalogue: [first, second],
+          catalogue: DiscoverCatalogue(stations: [first, second]),
           store: store,
           engine: engine,
         ),
@@ -199,6 +202,106 @@ void main() {
         ['First', 'Second'],
       );
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settleRadioFrame(tester);
+    },
+  );
+
+  testWidgets(
+    'a Discover update finishes during compact playback without saving the library',
+    (tester) async {
+      final engine = RecordingPlaybackEngine();
+      final first = station('First');
+      final newStation = station('New from Nabhakosha');
+      final profile = LibraryProfile(stations: [first])
+        ..favourites.add(first.id);
+      final saved = profile.encode();
+      final store = _MemoryProfileStore()..saved = saved;
+      final pending = Completer<DiscoverCatalogue>();
+      var downloads = 0;
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        RadioApp(
+          stations: [first],
+          profile: profile,
+          catalogue: DiscoverCatalogue(
+            stations: [first],
+            checkedAt: DateTime.now(),
+          ),
+          refreshCatalogue: (_) async {
+            downloads++;
+            final updated = await pending.future;
+            await store.writeCatalogue(updated.encodeCache());
+            return updated;
+          },
+          store: store,
+          engine: engine,
+        ),
+      );
+      await settleRadioFrame(tester);
+      expect(downloads, 0);
+      await tester.tap(find.byKey(const Key('receiver-playback')));
+      await settleRadioFrame(tester);
+      await tester.tap(find.text('Discover'));
+      await settleRadioFrame(tester);
+      await tester.tap(find.text('Check for updates'));
+      await settleRadioFrame(tester);
+      expect(downloads, 1);
+      expect(find.text('Checking…'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('compact-mode')));
+      await settleRadioFrame(tester);
+      pending.complete(
+        DiscoverCatalogue(stations: [newStation], version: '2026.12.21.1'),
+      );
+      await settleRadioFrame(tester);
+      expect(find.byTooltip('Restore application'), findsOneWidget);
+      expect(find.byTooltip('Pause live radio'), findsOneWidget);
+      expect(engine.commands, ['stop', 'open:https://example.com/First']);
+      expect(profile.encode(), saved);
+      expect(store.saved, saved);
+
+      await tester.tap(find.byKey(const Key('compact-mode')));
+      await settleRadioFrame(tester);
+      expect(find.text(newStation.name), findsOneWidget);
+      expect(find.text('Nabhakosha 2026.12.21.1'), findsOneWidget);
+      expect(
+        find.byTooltip('Add ${newStation.name} to library'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settleRadioFrame(tester);
+    },
+  );
+
+  testWidgets(
+    'an offline startup check leaves the bundled Discover feed usable',
+    (tester) async {
+      final engine = RecordingPlaybackEngine();
+      final first = station('First');
+      var checks = 0;
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        RadioApp(
+          stations: [first],
+          catalogue: DiscoverCatalogue(stations: [station('Bundled')]),
+          refreshCatalogue: (_) async {
+            checks++;
+            throw StateError('offline fixture');
+          },
+          engine: engine,
+        ),
+      );
+      await settleRadioFrame(tester);
+      expect(checks, 1);
+      await tester.tap(find.text('Discover'));
+      await settleRadioFrame(tester);
+      expect(find.text('Bundled'), findsOneWidget);
+      expect(find.text('Could not update the catalogue.'), findsOneWidget);
+      expect(engine.commands, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       await settleRadioFrame(tester);
     },

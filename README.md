@@ -12,6 +12,10 @@ Set up Flutter, Xcode and CocoaPods. From this folder, run `flutter run -d macos
 
 The first native build downloads and verifies the pinned [macOS audio libraries](third_party/media_kit_libs_macos_video/README.md). HLS playback, stream recovery and the Heritage audio meter are enabled in the normal build.
 
+## Discover stations
+
+Discover checks the published Nabhakosha catalogue in the background at startup when a check is due. Use **Check for updates** in Discover to check immediately. The last verified catalogue is available offline, and adding a station to your personal library is a separate action.
+
 ## Source checks
 
 To run the source checks with an existing Flutter SDK:

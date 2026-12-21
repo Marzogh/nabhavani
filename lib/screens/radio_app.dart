@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../controllers/radio_controller.dart';
+import '../discover/discover_catalogue.dart';
 import '../models/radio_station.dart';
 import '../models/library_profile.dart';
 import '../models/station_library.dart';
@@ -27,6 +28,7 @@ class RadioApp extends StatefulWidget {
     required this.engine,
     this.profile,
     this.catalogue,
+    this.refreshCatalogue,
     this.store,
     this.storageWarning,
     this.compactWindow,
@@ -59,7 +61,10 @@ class RadioApp extends StatefulWidget {
   final LibraryProfile? profile;
 
   /// Independent catalogue of stations available to discover.
-  final List<RadioStation>? catalogue;
+  final DiscoverCatalogue? catalogue;
+
+  /// Optional update operation that writes only the Discover cache.
+  final Future<DiscoverCatalogue> Function(DiscoverCatalogue)? refreshCatalogue;
 
   /// Platform storage, injected for tests and native applications.
   final ProfileStore? store;
@@ -226,7 +231,9 @@ class _RadioAppState extends State<RadioApp> {
         theme: _theme,
         onTheme: _cycleTheme,
         profile: _profile,
-        catalogue: widget.catalogue ?? widget.stations,
+        catalogue:
+            widget.catalogue ?? DiscoverCatalogue(stations: widget.stations),
+        refreshCatalogue: widget.refreshCatalogue,
         onSave: _saveProfile,
         storageWarning: _storageWarning,
         compactWindow: widget.compactWindow,
@@ -255,6 +262,7 @@ class _AppShell extends StatefulWidget {
     required this.onTheme,
     required this.profile,
     required this.catalogue,
+    required this.refreshCatalogue,
     required this.onSave,
     required this.storageWarning,
     required this.compactWindow,
@@ -265,7 +273,8 @@ class _AppShell extends StatefulWidget {
   final Future<void> Function(double)? tuningSound;
   final Future<void> Function(double)? mechanicalSound;
   final LibraryProfile profile;
-  final List<RadioStation> catalogue;
+  final DiscoverCatalogue catalogue;
+  final Future<DiscoverCatalogue> Function(DiscoverCatalogue)? refreshCatalogue;
   final VoidCallback onSave;
   final String? storageWarning;
   final RadioController radio;
@@ -281,6 +290,53 @@ class _AppShellState extends State<_AppShell> {
   bool _compact = false;
   bool? _heritageBank;
   bool _windowTransition = false;
+  late DiscoverCatalogue _catalogue;
+  bool _refreshingCatalogue = false;
+  String? _catalogueMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _catalogue = widget.catalogue;
+    if (widget.refreshCatalogue != null &&
+        _catalogue.shouldCheck(DateTime.now())) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshDiscover());
+      });
+    }
+  }
+
+  Future<void> _refreshDiscover({bool manual = false}) async {
+    final refresh = widget.refreshCatalogue;
+    if (refresh == null || _refreshingCatalogue) return;
+    setState(() {
+      _refreshingCatalogue = true;
+      _catalogueMessage = null;
+    });
+    try {
+      final updated = await refresh(_catalogue);
+      if (!mounted) return;
+      setState(() {
+        if (manual && updated.version == _catalogue.version) {
+          _catalogueMessage = 'Catalogue is up to date.';
+        }
+        _catalogue = updated;
+        if (_discoverCountry != 'All countries' &&
+            !updated.stations.any(
+              (station) => station.country == _discoverCountry,
+            )) {
+          _discoverCountry = 'All countries';
+        }
+      });
+    } catch (error) {
+      debugPrint('Discover catalogue update failed: ${error.runtimeType}');
+      if (mounted) {
+        setState(() => _catalogueMessage = 'Could not update the catalogue.');
+      }
+    } finally {
+      if (mounted) setState(() => _refreshingCatalogue = false);
+    }
+  }
 
   // Explicit compact mode is distinct from the responsive short-window fallback.
   Future<void> _toggleCompact() async {
@@ -1178,7 +1234,7 @@ class _AppShellState extends State<_AppShell> {
 
   Widget _discover() {
     final countries =
-        widget.catalogue
+        _catalogue.stations
             .map((station) => station.country)
             .where((country) => country.isNotEmpty)
             .toSet()
@@ -1186,7 +1242,7 @@ class _AppShellState extends State<_AppShell> {
           ..sort();
     final query = _discoverSearch.trim().toLowerCase();
     final stations =
-        widget.catalogue
+        _catalogue.stations
             .where(
               (station) =>
                   (_discoverCountry == 'All countries' ||
@@ -1199,10 +1255,31 @@ class _AppShellState extends State<_AppShell> {
           ..sort((first, second) => first.name.compareTo(second.name));
     final personalIds = _radio.stations.map((station) => station.id).toSet();
     final header = <Widget>[
-      _heading(
-        'Discover',
-        '${stations.length} stations in the local catalogue',
-      ),
+      _heading('Discover', '${stations.length} stations'),
+      if (widget.refreshCatalogue != null || _catalogue.version != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              if (_catalogue.version case final version?)
+                Text('Nabhakosha $version'),
+              if (widget.refreshCatalogue != null)
+                TextButton.icon(
+                  onPressed: _refreshingCatalogue
+                      ? null
+                      : () => _refreshDiscover(manual: true),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(
+                    _refreshingCatalogue ? 'Checking…' : 'Check for updates',
+                  ),
+                ),
+              if (_catalogueMessage case final message?)
+                Semantics(liveRegion: true, child: Text(message)),
+            ],
+          ),
+        ),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
         child: TextField(
