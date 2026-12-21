@@ -9,6 +9,11 @@ flutter pub get --enforce-lockfile
 flutter build windows --release --no-pub
 ```
 
+CMake downloads and verifies the pinned x64 libmpv archive. The Windows
+package includes the native library's build information and licence texts.
+The upstream release also supplies the matching source and build recipes.
+[Windows libmpv release and source](https://github.com/freeKC/libmpv-builds/releases/tag/20261021-1)
+
 The executable and its supporting files are in `build/windows/x64/runner/Release`. Keep that folder together when you package it.
 
 ## Mac
