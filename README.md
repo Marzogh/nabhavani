@@ -6,6 +6,14 @@ Nabhavani is an internet radio receiver with a personal station library and a se
 
 Use the Flutter and Dart versions specified in `pubspec.yaml`, with Python 3 and the Windows desktop build tools. Run `run-nabhavani.cmd` from this folder to check prerequisites, resolve dependencies, run analysis and tests, build, and launch the player.
 
+## Run on macOS
+
+Set up Flutter, Xcode and CocoaPods. From this folder, run `flutter run -d macos`. To create an app bundle, run `flutter build macos` and open `build/macos/Build/Products/Release/nabhavani.app`.
+
+The first native build downloads and verifies the pinned [macOS audio libraries](third_party/media_kit_libs_macos_video/README.md). HLS playback, stream recovery and the Heritage audio meter are enabled in the normal build.
+
+## Source checks
+
 To run the source checks with an existing Flutter SDK:
 
 ```sh
